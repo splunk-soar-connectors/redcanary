@@ -16,15 +16,18 @@
 # Licensed under Apache 2.0 (https://www.apache.org/licenses/LICENSE-2.0.txt)
 
 # Python 3 Compatibility imports
-from __future__ import print_function, unicode_literals
 
 # Phantom App imports
+import json
+from datetime import datetime
+
 import phantom.app as phantom
-from phantom.base_connector import BaseConnector
+import requests
+from bs4 import BeautifulSoup
 from phantom.action_result import ActionResult
+from phantom.base_connector import BaseConnector
 
 from RedCanary.detections import RCDetections
-
 from redcanary_consts import (
     DETECTION_ID_KEY,
     ERR_CODE_MSG,
@@ -42,10 +45,6 @@ from redcanary_consts import (
     STR_SINCE,
     STR_TOTAL_ITEMS,
 )
-from datetime import datetime
-import requests
-import json
-from bs4 import BeautifulSoup
 
 
 class RetVal(tuple):
@@ -57,7 +56,7 @@ class RedCanaryConnector(BaseConnector):
     def __init__(self):
 
         # Call the BaseConnectors init first
-        super(RedCanaryConnector, self).__init__()
+        super().__init__()
 
         self._state = None
 
@@ -93,9 +92,9 @@ class RedCanaryConnector(BaseConnector):
 
         try:
             if error_code in ERR_CODE_MSG:
-                error_text = "Error Message: {0}".format(error_msg)
+                error_text = f"Error Message: {error_msg}"
             else:
-                error_text = "Error Code: {0}. Error Message: {1}".format(error_code, error_msg)
+                error_text = f"Error Code: {error_code}. Error Message: {error_msg}"
         except Exception:
             self.debug_print("Error occurred while parsing the error message")
             error_text = PARSE_ERR_MSG
@@ -109,9 +108,7 @@ class RedCanaryConnector(BaseConnector):
         return RetVal(
             action_result.set_status(
                 phantom.APP_ERROR,
-                "Status code: {}. Empty response and no information in the header".format(
-                    response.status_code
-                ),
+                f"Status code: {response.status_code}. Empty response and no information in the header",
             ),
             None,
         )
@@ -132,7 +129,7 @@ class RedCanaryConnector(BaseConnector):
         except Exception:
             error_text = "Cannot parse error details"
 
-        message = "Status Code: {0}. Data from server:\n{1}\n".format(status_code, error_text)
+        message = f"Status Code: {status_code}. Data from server:\n{error_text}\n"
 
         message = message.replace("{", "{{").replace("}", "}}")
 
@@ -150,7 +147,7 @@ class RedCanaryConnector(BaseConnector):
             return RetVal(
                 action_result.set_status(
                     phantom.APP_ERROR,
-                    "Unable to parse JSON response. Error: {0}".format(err_msg),
+                    f"Unable to parse JSON response. Error: {err_msg}",
                 ),
                 None,
             )
@@ -207,7 +204,7 @@ class RedCanaryConnector(BaseConnector):
             request_func = getattr(requests, method)
         except AttributeError:
             return RetVal(
-                action_result.set_status(phantom.APP_ERROR, "Invalid method: {0}".format(method)),
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"),
                 resp_json,
             )
 
@@ -223,7 +220,7 @@ class RedCanaryConnector(BaseConnector):
             return RetVal(
                 action_result.set_status(
                     phantom.APP_ERROR,
-                    "Error Connecting to server. Details: {0}".format(err_msg),
+                    f"Error Connecting to server. Details: {err_msg}",
                 ),
                 resp_json,
             )
@@ -276,9 +273,9 @@ class RedCanaryConnector(BaseConnector):
             :return: string value of the url to query
         """
         full_url = base_url
-        self.debug_print("Arguments passed: {}".format(param_list))
+        self.debug_print(f"Arguments passed: {param_list}")
         for variable, value in param_list:
-            full_url = "{}&{}{}".format(full_url, variable, value)
+            full_url = f"{full_url}&{variable}{value}"
 
         return full_url
 
@@ -305,7 +302,7 @@ class RedCanaryConnector(BaseConnector):
         if self._detection_count == STR_NOT_FOUND:
             return phantom.APP_ERROR, "Failed to find detection count"
 
-        self.debug_print("Found {0} detections".format(self._detection_count))
+        self.debug_print(f"Found {self._detection_count} detections")
 
         return phantom.APP_SUCCESS, int(self._detection_count)
 
@@ -350,9 +347,9 @@ class RedCanaryConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        self.save_progress("Acknowledging detection {}".format(det_id))
+        self.save_progress(f"Acknowledging detection {det_id}")
 
-        url = self._generate_base_api_url("detections/{}/mark_acknowledged".format(det_id))
+        url = self._generate_base_api_url(f"detections/{det_id}/mark_acknowledged")
 
         ret_val, _ = self._make_rest_call(
             url,
@@ -378,13 +375,13 @@ class RedCanaryConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        self.save_progress("Updating remediation information for {}".format(det_id))
+        self.save_progress(f"Updating remediation information for {det_id}")
 
         http_params = dict()
         http_params.update({"remediation_state": param["remediation_state"]})
         http_params.update({"comment": param.get("comment")})
 
-        url = self._generate_base_api_url("detections/{}/update_remediation_state".format(det_id))
+        url = self._generate_base_api_url(f"detections/{det_id}/update_remediation_state")
 
         ret_val, _ = self._make_rest_call(
             url,
@@ -409,14 +406,14 @@ class RedCanaryConnector(BaseConnector):
         self.save_progress("Connecting to Red Canary")
         url = self._generate_base_api_url("docs/index.html")
 
-        self.save_progress("Testing Connection to: {0}".format(url))
+        self.save_progress(f"Testing Connection to: {url}")
 
         headers = self._generate_headers()
 
         # make rest call
         ret_val, _ = self._make_rest_call(url, action_result, params=None, headers=headers)
 
-        self.debug_print("Return value: {}".format(ret_val))
+        self.debug_print(f"Return value: {ret_val}")
 
         if phantom.is_fail(ret_val):
             self.save_progress("Test Connectivity Failed")
@@ -452,11 +449,9 @@ class RedCanaryConnector(BaseConnector):
             full_url = self._generate_full_url(base_url, params)
         # This is not the first run
         else:
-            self.save_progress("Starting poll {0}".format(self._poll_action_start))
+            self.save_progress(f"Starting poll {self._poll_action_start}")
             self.debug_print(
-                "Starting iteractive poll {0}: Last poll occurred at: {1}".format(
-                    self._poll_action_start, self._last_run
-                )
+                f"Starting iteractive poll {self._poll_action_start}: Last poll occurred at: {self._last_run}"
             )
 
             params = [(STR_PER_PAGE, str(MAX_PER_PAGE)), (STR_SINCE, self._last_run)]
@@ -488,32 +483,30 @@ class RedCanaryConnector(BaseConnector):
         # Now that we know the count and page size we can build the list of URLs to query
         self._urls = self._build_url_list(base_url)
 
-        self.save_progress("Found {0} API URLs to query".format(len(self._urls)))
-        self.debug_print("Full URL list: {0}".format(self._urls))
+        self.save_progress(f"Found {len(self._urls)} API URLs to query")
+        self.debug_print(f"Full URL list: {self._urls}")
 
         # Build initial container
         container = dict()
         container.update(
             {
-                "name": "RC Poll: {}".format(datetime.utcnow().strftime(RC_DATE_TIME_FORMAT)),
+                "name": f"RC Poll: {datetime.utcnow().strftime(RC_DATE_TIME_FORMAT)}",
                 "artifacts": [],
             }
         )
         ret_val, message, cid = self.save_container(container)
         self.debug_print(
-            "save_container (with artifacts) returns, value: {}, reason: {}, id: {}".format(
-                ret_val, message, cid
-            )
+            f"save_container (with artifacts) returns, value: {ret_val}, reason: {message}, id: {cid}"
         )
 
         if phantom.is_fail(ret_val):
-            self.save_progress("Failed to create container {}".format(ret_val))
+            self.save_progress(f"Failed to create container {ret_val}")
             action_result.set_status(phantom.APP_ERROR, "Failed to create container")
             return action_result.get_status()
 
         detections = []
         for full_url in self._urls:
-            self.save_progress("Querying URL {}".format(full_url))
+            self.save_progress(f"Querying URL {full_url}")
 
             # Make API request
             ret_val, response = self._make_rest_call(
@@ -521,14 +514,14 @@ class RedCanaryConnector(BaseConnector):
             )
 
             if phantom.is_fail(ret_val):
-                self.save_progress("Failed to connect received return value {}".format(ret_val))
+                self.save_progress(f"Failed to connect received return value {ret_val}")
                 self.debug_print("Failed to query for total number of new detections")
                 return action_result.get_status()
 
             # Add detections to list
             detections.extend(response.get("data"))
 
-        self.save_progress("Found {} new detections".format(len(detections)))
+        self.save_progress(f"Found {len(detections)} new detections")
         self.save_progress("Enriching detection data. This can take a long time")
 
         try:
@@ -548,13 +541,13 @@ class RedCanaryConnector(BaseConnector):
             obj_detections.get_endpoint_details()
         except Exception as e:
             err_msg = self._get_error_message_from_exception(e)
-            self.debug_print("Error occurred while pulling the data. {}".format(err_msg))
+            self.debug_print(f"Error occurred while pulling the data. {err_msg}")
 
         for detection in obj_detections.Detections:
             ret_val, message, cid = self._save_artifacts(detection, cid)
 
             if phantom.is_fail(ret_val):
-                self.save_progress("Failed to save artifacts {}".format(ret_val))
+                self.save_progress(f"Failed to save artifacts {ret_val}")
                 action_result.set_status(phantom.APP_ERROR, "Failed to save artifacts")
                 return action_result.get_status()
 
@@ -614,7 +607,7 @@ class RedCanaryConnector(BaseConnector):
 
         self._state = self.load_state()
 
-        self.debug_print("state file path {0}".format(self.get_state_file_path()))
+        self.debug_print(f"state file path {self.get_state_file_path()}")
 
         # Check if the app ran before
         if not self._state.get(STR_LAST_RUN):
@@ -641,8 +634,9 @@ class RedCanaryConnector(BaseConnector):
 
 
 def main():
-    import pudb  # pylint: disable=import-error
     import argparse
+
+    import pudb  # pylint: disable=import-error
 
     pudb.set_trace()
 
