@@ -127,9 +127,7 @@ class RCDetections:
                         "username": user_data.get("username"),
                         "uid": user_data.get("uid"),
                         "domain": user_data.get("reporting_tags").get("domain"),
-                        "local_account": user_data.get("reporting_tags").get(
-                            "local_account"
-                        ),
+                        "local_account": user_data.get("reporting_tags").get("local_account"),
                     }
                 }
             )
@@ -242,9 +240,7 @@ class RCDetections:
             :return: None
         """
 
-        detection_link = (
-            detection.get("links", {}).get("activity_timeline", {}).get("href")
-        )
+        detection_link = detection.get("links", {}).get("activity_timeline", {}).get("href")
 
         response = self._make_url_get_request(detection_link, self.headers)
 

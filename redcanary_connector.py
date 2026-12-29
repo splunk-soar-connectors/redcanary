@@ -95,9 +95,7 @@ class RedCanaryConnector(BaseConnector):
             if error_code in ERR_CODE_MSG:
                 error_text = "Error Message: {0}".format(error_msg)
             else:
-                error_text = "Error Code: {0}. Error Message: {1}".format(
-                    error_code, error_msg
-                )
+                error_text = "Error Code: {0}. Error Message: {1}".format(error_code, error_msg)
         except Exception:
             self.debug_print("Error occurred while parsing the error message")
             error_text = PARSE_ERR_MSG
@@ -134,9 +132,7 @@ class RedCanaryConnector(BaseConnector):
         except Exception:
             error_text = "Cannot parse error details"
 
-        message = "Status Code: {0}. Data from server:\n{1}\n".format(
-            status_code, error_text
-        )
+        message = "Status Code: {0}. Data from server:\n{1}\n".format(status_code, error_text)
 
         message = message.replace("{", "{{").replace("}", "}}")
 
@@ -194,8 +190,10 @@ class RedCanaryConnector(BaseConnector):
             return self._process_empty_response(r, action_result)
 
         # everything else is actually an error at this point
-        message = "Can't process response from server. Status Code: {0} Data from server: {1}".format(
-            r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+        message = (
+            "Can't process response from server. Status Code: {0} Data from server: {1}".format(
+                r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+            )
         )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
@@ -209,24 +207,17 @@ class RedCanaryConnector(BaseConnector):
             request_func = getattr(requests, method)
         except AttributeError:
             return RetVal(
-                action_result.set_status(
-                    phantom.APP_ERROR, "Invalid method: {0}".format(method)
-                ),
+                action_result.set_status(phantom.APP_ERROR, "Invalid method: {0}".format(method)),
                 resp_json,
             )
 
         try:
-            r = request_func(
-                endpoint, verify=self.config.get("verify_server_cert", True), **kwargs
-            )
+            r = request_func(endpoint, verify=self.config.get("verify_server_cert", True), **kwargs)
         except requests.exceptions.ConnectionError:
             error_message = (
-                "Error connecting to server. Connection refused from the server for %s"
-                % (endpoint)
+                "Error connecting to server. Connection refused from the server for %s" % (endpoint)
             )
-            return RetVal(
-                action_result.set_status(phantom.APP_ERROR, error_message), resp_json
-            )
+            return RetVal(action_result.set_status(phantom.APP_ERROR, error_message), resp_json)
         except Exception as e:
             err_msg = self._get_error_message_from_exception(e)
             return RetVal(
@@ -308,9 +299,7 @@ class RedCanaryConnector(BaseConnector):
         """
         self.debug_print("Inside find detection count function")
 
-        self._detection_count = json_response.get(STR_META, {}).get(
-            STR_TOTAL_ITEMS, STR_NOT_FOUND
-        )
+        self._detection_count = json_response.get(STR_META, {}).get(STR_TOTAL_ITEMS, STR_NOT_FOUND)
 
         # If we failed to find the count
         if self._detection_count == STR_NOT_FOUND:
@@ -357,17 +346,13 @@ class RedCanaryConnector(BaseConnector):
 
         det_id = param["detection_id"]
         # Validate 'detection_id' parameter
-        ret_val, det_id = self._validate_integer(
-            action_result, det_id, DETECTION_ID_KEY
-        )
+        ret_val, det_id = self._validate_integer(action_result, det_id, DETECTION_ID_KEY)
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
         self.save_progress("Acknowledging detection {}".format(det_id))
 
-        url = self._generate_base_api_url(
-            "detections/{}/mark_acknowledged".format(det_id)
-        )
+        url = self._generate_base_api_url("detections/{}/mark_acknowledged".format(det_id))
 
         ret_val, _ = self._make_rest_call(
             url,
@@ -381,9 +366,7 @@ class RedCanaryConnector(BaseConnector):
             self.save_progress("Detection acknowledge failed")
             return action_result.get_status()
 
-        return action_result.set_status(
-            phantom.APP_SUCCESS, "Successfully acknowledged detection"
-        )
+        return action_result.set_status(phantom.APP_SUCCESS, "Successfully acknowledged detection")
 
     def _handle_update_remediation(self, param):
         """Updates remediation information associated with a RC detection"""
@@ -391,9 +374,7 @@ class RedCanaryConnector(BaseConnector):
 
         det_id = param["detection_id"]
         # Validate 'detection_id' parameter
-        ret_val, det_id = self._validate_integer(
-            action_result, det_id, DETECTION_ID_KEY
-        )
+        ret_val, det_id = self._validate_integer(action_result, det_id, DETECTION_ID_KEY)
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -403,9 +384,7 @@ class RedCanaryConnector(BaseConnector):
         http_params.update({"remediation_state": param["remediation_state"]})
         http_params.update({"comment": param.get("comment")})
 
-        url = self._generate_base_api_url(
-            "detections/{}/update_remediation_state".format(det_id)
-        )
+        url = self._generate_base_api_url("detections/{}/update_remediation_state".format(det_id))
 
         ret_val, _ = self._make_rest_call(
             url,
@@ -435,9 +414,7 @@ class RedCanaryConnector(BaseConnector):
         headers = self._generate_headers()
 
         # make rest call
-        ret_val, _ = self._make_rest_call(
-            url, action_result, params=None, headers=headers
-        )
+        ret_val, _ = self._make_rest_call(url, action_result, params=None, headers=headers)
 
         self.debug_print("Return value: {}".format(ret_val))
 
@@ -518,9 +495,7 @@ class RedCanaryConnector(BaseConnector):
         container = dict()
         container.update(
             {
-                "name": "RC Poll: {}".format(
-                    datetime.utcnow().strftime(RC_DATE_TIME_FORMAT)
-                ),
+                "name": "RC Poll: {}".format(datetime.utcnow().strftime(RC_DATE_TIME_FORMAT)),
                 "artifacts": [],
             }
         )
@@ -546,9 +521,7 @@ class RedCanaryConnector(BaseConnector):
             )
 
             if phantom.is_fail(ret_val):
-                self.save_progress(
-                    "Failed to connect received return value {}".format(ret_val)
-                )
+                self.save_progress("Failed to connect received return value {}".format(ret_val))
                 self.debug_print("Failed to query for total number of new detections")
                 return action_result.get_status()
 
@@ -575,9 +548,7 @@ class RedCanaryConnector(BaseConnector):
             obj_detections.get_endpoint_details()
         except Exception as e:
             err_msg = self._get_error_message_from_exception(e)
-            self.debug_print(
-                "Error occurred while pulling the data. {}".format(err_msg)
-            )
+            self.debug_print("Error occurred while pulling the data. {}".format(err_msg))
 
         for detection in obj_detections.Detections:
             ret_val, message, cid = self._save_artifacts(detection, cid)
@@ -660,10 +631,7 @@ class RedCanaryConnector(BaseConnector):
 
     def finalize(self):
         # If polling action was run save start time to the state file if no errors were encountered
-        if (
-            self.get_action_identifier() == "on_poll"
-            and self.get_status() != phantom.APP_ERROR
-        ):
+        if self.get_action_identifier() == "on_poll" and self.get_status() != phantom.APP_ERROR:
             self._state[STR_LAST_RUN] = self._poll_action_start
 
         # Save the state, this data is saved across actions and app upgrades
