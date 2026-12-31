@@ -1,7 +1,7 @@
 # Red Canary
 
 Publisher: Red Canary <br>
-Connector Version: 1.1.1 <br>
+Connector Version: 1.2.0 <br>
 Product Vendor: Red Canary <br>
 Product Name: Red Canary <br>
 Minimum Product Version: 7.0.0
