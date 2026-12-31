@@ -4,7 +4,7 @@ Publisher: Red Canary <br>
 Connector Version: 1.1.1 <br>
 Product Vendor: Red Canary <br>
 Product Name: Red Canary <br>
-Minimum Product Version: 4.9.39220
+Minimum Product Version: 7.0.0
 
 Integrates with Red Canary's MDR platform
 
