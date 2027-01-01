@@ -11,7 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-# File: detections.py
+# This source file is detections.py.
 #
 # Licensed under Apache 2.0 (https://www.apache.org/licenses/LICENSE-2.0.txt)
 
@@ -38,7 +38,6 @@ class RCDetections:
             :verify_server_cert: Whether to verify the server certificate
         """
 
-        # super(RCDetections, self).__init__()
         self.Detections = detections
         self.headers = self._generate_headers(token)
         self.allowed_origin = self._get_origin(base_url)
